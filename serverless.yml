@@ -26,10 +26,12 @@ provider:
             - dynamodb:GetItem
             - dynamodb:UpdateItem
             - dynamodb:Scan
+            - dynamodb:Query
           Resource:
             - Fn::GetAtt:
               - Table
               - Arn
+            - !Sub "${Table.Arn}/index/*"
   memorySize: 512
   timeout: 20
 
@@ -74,8 +76,21 @@ resources:
         AttributeDefinitions:
           - AttributeName: id
             AttributeType: S
+          - AttributeName: name
+            AttributeType: S
+          - AttributeName: type
+            AttributeType: S
+          - AttributeName: createdAt
+            AttributeType: S
         KeySchema:
           - AttributeName: id
             KeyType: HASH
-          #- AttributeName: createdAt
-          #  KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: name-index
+            KeySchema:
+              - AttributeName: name
+                KeyType: HASH
+              - AttributeName: type
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
