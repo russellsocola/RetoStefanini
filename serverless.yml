@@ -1,0 +1,81 @@
+# "org" ensures this Service is used with the correct Serverless Framework Access Key.
+org: rsocola
+# "app" enables Serverless Framework Dashboard features and sharing them with other Services.
+app: stefaninirimac
+# "service" is the name of this project. This will also be added to your AWS resource names.
+service: RetoStefanini
+
+stages:
+  default:
+    params:
+      tableName: "reto-table-${sls:stage}"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  profile: dev
+  environment:
+    TABLE: ${param:tableName}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+            - dynamodb:Scan
+          Resource:
+            - Fn::GetAtt:
+              - Table
+              - Arn
+  memorySize: 512
+  timeout: 20
+
+
+functions:
+  Fusion:
+    handler: services/merge.handler
+    environment:
+      LOG_LEVEL: INFO
+    events:
+      - httpApi:
+          path: /fusionados/{name}
+          method: get
+  
+  Almacenar:
+    handler: services/storage.handler
+    environment:
+      LOG_LEVEL: INFO
+    events:
+      - httpApi:
+          path: /almacenar
+          method: post
+
+  Historial:
+    handler: services/history.handler
+    environment:
+      LOG_LEVEL: INFO
+    events:
+      - httpApi:
+          path: /historial
+          method: get
+
+
+resources:
+  Resources:
+  #Tabla DynamoDb
+    Table:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${param:tableName}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+          #- AttributeName: createdAt
+          #  KeyType: RANGE
